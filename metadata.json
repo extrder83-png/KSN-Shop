@@ -1,0 +1,6 @@
+{
+  "name": "বাংলা ক্যাপশন",
+  "description": "বাংলা ক্যাপশন ও স্ট্যাটাস পিকচার তৈরি, কপি, শেয়ার এবং ডাউনলোড করার মোবাইল অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

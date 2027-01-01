@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true &&
+          request.auth.token.email == 'extrder83@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidGradient(gradientId) {
+      return gradientId is string && gradientId in [
+        'sunset_glow',
+        'midnight_aurora',
+        'emerald_noor',
+        'rose_velvet',
+        'royal_ocean',
+        'amber_dusk',
+        'lavender_dream',
+        'noir_gold'
+      ];
+    }
+
+    function isValidCategory(data) {
+      return data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 40 &&
+        data.emoji is string &&
+        data.emoji.size() >= 1 &&
+        data.emoji.size() <= 16 &&
+        data.order is int &&
+        data.order >= 0 &&
+        data.order <= 1000 &&
+        data.createdBy is string &&
+        data.createdBy.size() >= 1 &&
+        data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    function isValidCaption(data) {
+      return data.categoryId is string &&
+        isValidId(data.categoryId) &&
+        data.categoryName is string &&
+        data.categoryName.size() >= 1 &&
+        data.categoryName.size() <= 40 &&
+        data.categoryEmoji is string &&
+        data.categoryEmoji.size() >= 1 &&
+        data.categoryEmoji.size() <= 16 &&
+        data.text is string &&
+        data.text.size() >= 1 &&
+        data.text.size() <= 600 &&
+        isValidGradient(data.gradientId) &&
+        (!('imageUrl' in data) || (
+          data.imageUrl is string &&
+          data.imageUrl.size() <= 1000 &&
+          (data.imageUrl == '' || data.imageUrl.matches('^https://.*'))
+        )) &&
+        data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.createdAt <= request.time &&
+        data.updatedAt is timestamp &&
+        data.updatedAt <= request.time;
+    }
+
+    // Admin lookup records (read-own only; server/console managed)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list, write: if false;
+    }
+
+    // Public non-PII caption categories; admin-only mutations
+    match /categories/{categoryId} {
+      allow list: if true;
+      allow get: if isValidId(categoryId);
+
+      allow create: if isSignedIn() &&
+        isValidId(categoryId) &&
+        incoming().keys().hasAll(['name', 'emoji', 'order', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'emoji', 'order', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().createdBy == request.auth.uid &&
+        isValidCategory(incoming()) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidCategory(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'emoji', 'order', 'updatedAt']) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isAdmin();
+    }
+
+    // Public non-PII status captions; admin-only mutations
+    match /captions/{captionId} {
+      allow list: if true;
+      allow get: if isValidId(captionId);
+
+      allow create: if isSignedIn() &&
+        isValidId(captionId) &&
+        incoming().keys().hasAll(['categoryId', 'categoryName', 'categoryEmoji', 'text', 'gradientId', 'userId', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['categoryId', 'categoryName', 'categoryEmoji', 'text', 'gradientId', 'imageUrl', 'userId', 'createdAt', 'updatedAt']) &&
+        incoming().userId == request.auth.uid &&
+        isValidCaption(incoming()) &&
+        isAdmin() &&
+        exists(/databases/$(database)/documents/categories/$(incoming().categoryId));
+
+      allow update: if isSignedIn() &&
+        isValidId(captionId) &&
+        isValidCaption(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'categoryName', 'categoryEmoji', 'text', 'gradientId', 'imageUrl', 'updatedAt']) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() &&
+        isValidId(captionId) &&
+        isAdmin();
+    }
+  }
+}

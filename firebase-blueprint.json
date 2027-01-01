@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Bengali caption category displayed in horizontal filter tabs.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Category name in Bengali (1-40 characters)."
+        },
+        "emoji": {
+          "type": "string",
+          "description": "Emoji icon representing the category (1-16 characters)."
+        },
+        "order": {
+          "type": "integer",
+          "description": "Display sort order index (0-1000)."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the admin who created this category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["name", "emoji", "order", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Caption": {
+      "title": "Caption",
+      "description": "Bengali caption and status picture card item.",
+      "type": "object",
+      "properties": {
+        "categoryId": {
+          "type": "string",
+          "description": "Document ID referencing an existing document in /categories."
+        },
+        "categoryName": {
+          "type": "string",
+          "description": "Denormalized Bengali category name."
+        },
+        "categoryEmoji": {
+          "type": "string",
+          "description": "Denormalized category emoji icon."
+        },
+        "text": {
+          "type": "string",
+          "description": "Bengali caption text (1-600 characters)."
+        },
+        "gradientId": {
+          "type": "string",
+          "enum": [
+            "sunset_glow",
+            "midnight_aurora",
+            "emerald_noor",
+            "rose_velvet",
+            "royal_ocean",
+            "amber_dusk",
+            "lavender_dream",
+            "noir_gold"
+          ],
+          "description": "Background gradient preset identifier."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional HTTPS background image URL for the card."
+        },
+        "userId": {
+          "type": "string",
+          "description": "UID of the admin author who published this caption."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "categoryId",
+        "categoryName",
+        "categoryEmoji",
+        "text",
+        "gradientId",
+        "userId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed administrator role marker document.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "Administrator role label."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Read-own role lookup table for app administrators."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Publicly readable Bengali caption categories; admin-only writes."
+    },
+    "/captions/{captionId}": {
+      "schema": { "$ref": "#/entities/Caption" },
+      "description": "Publicly readable Bengali captions and status picture cards; admin-only writes."
+    }
+  }
+}
